@@ -1,4 +1,8 @@
+import '@fontsource/lilita-one/400.css';
+import '@fontsource/nunito/600.css';
+import '@fontsource/nunito/800.css';
 import './styles/main.css';
+import './styles/theme.css';
 import { sound } from './audio/sound';
 import { getDailyBoss } from './data/bosses';
 import { GameEngine } from './engine/GameEngine';
@@ -45,6 +49,7 @@ async function bootstrap(): Promise<void> {
         return;
       }
       lastRunConfig = { mode, problemText };
+      await screenManager.showBriefing(result.boss);
       screenManager.showScreen('hud');
       engine.startRun({
         mode,

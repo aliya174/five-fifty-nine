@@ -1,5 +1,4 @@
 import { Application, Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { BloomFilter, GlowFilter } from 'pixi-filters';
 import type { EnemyType, PlaceConfig } from '../types/game';
 import { BossRenderer } from './BossRenderer';
 
@@ -109,8 +108,6 @@ export class WorldRenderer {
   private submitLabel!: Text;
   readonly bossRenderer = new BossRenderer();
 
-  private glowFilter: GlowFilter | null = null;
-  private bloomFilter: BloomFilter | null = null;
   private lowQualityMode = false;
   private reducedMotion = false;
   private slowFrames = 0;
@@ -124,7 +121,7 @@ export class WorldRenderer {
 
     this.app = new Application();
     await this.app.init({
-      background: 0x070914,
+      background: 0x4b3fb5,
       resizeTo: window,
       antialias: !this.lowQualityMode,
       resolution: Math.min(window.devicePixelRatio || 1, this.lowQualityMode ? 1.25 : 2),
@@ -151,7 +148,7 @@ export class WorldRenderer {
     );
 
     const submitStyle = new TextStyle({
-      fontFamily: "'Space Grotesk', system-ui, sans-serif",
+      fontFamily: "'Lilita One', system-ui, sans-serif",
       fontSize: 18,
       fontWeight: '700',
       fill: 0x070914,
@@ -166,7 +163,7 @@ export class WorldRenderer {
       const t = new Text({
         text: '',
         style: new TextStyle({
-          fontFamily: "'Space Grotesk', system-ui, sans-serif",
+          fontFamily: "'Lilita One', system-ui, sans-serif",
           fontSize: 15,
           fontWeight: '700',
           fill: 0xffffff,
@@ -181,29 +178,6 @@ export class WorldRenderer {
     this.rootContainer.addChild(this.worldContainer);
     this.app.stage.addChild(this.rootContainer);
 
-    this.applyQualityFilters();
-  }
-
-  private applyQualityFilters(): void {
-    if (this.lowQualityMode) {
-      // Lower glow quality automatically on slow phones
-      this.playerGfx.filters = [];
-      this.bulletGfx.filters = [];
-    } else {
-      this.glowFilter = new GlowFilter({
-        distance: 12,
-        outerStrength: 1.4,
-        innerStrength: 0.15,
-        color: 0x22d3ee,
-        quality: 0.1,
-      });
-      this.bloomFilter = new BloomFilter({
-        strength: 1.2,
-        quality: 2,
-      });
-      this.playerGfx.filters = [this.glowFilter];
-      this.bulletGfx.filters = [this.bloomFilter];
-    }
   }
 
   checkAdaptiveQuality(dt: number): void {
@@ -213,8 +187,7 @@ export class WorldRenderer {
       if (this.slowFrames >= 10) {
         this.lowQualityMode = true;
         this.perfChecked = true;
-        this.applyQualityFilters();
-      }
+          }
     } else {
       this.slowFrames = Math.max(0, this.slowFrames - 1);
     }
@@ -251,65 +224,33 @@ export class WorldRenderer {
   }
 
   private drawFloor(state: RenderWorldState, w: number, h: number): void {
-    this.floorGfx.clear();
-    const grid = 96;
-    const startX = Math.floor((state.playerX - w * 0.7) / grid) * grid;
-    const endX = state.playerX + w * 0.7;
-    const startY = Math.floor((state.playerY - h * 0.7) / grid) * grid;
-    const endY = state.playerY + h * 0.7;
-
-    // Subtle parallax secondary grid
-    const pxOffset = this.reducedMotion ? 0 : state.playerX * 0.15;
-    const pyOffset = this.reducedMotion ? 0 : state.playerY * 0.15;
-
-    for (let x = startX; x <= endX; x += grid) {
-      this.floorGfx.moveTo(x, startY);
-      this.floorGfx.lineTo(x, endY);
+    const g = this.floorGfx;
+    g.clear();
+    const tile = 120;
+    const x0 = Math.floor((state.playerX - w / 2) / tile) - 1;
+    const x1 = Math.ceil((state.playerX + w / 2) / tile) + 1;
+    const y0 = Math.floor((state.playerY - h / 2) / tile) - 1;
+    const y1 = Math.ceil((state.playerY + h / 2) / tile) + 1;
+    for (let i = x0; i <= x1; i++) {
+      for (let j = y0; j <= y1; j++) {
+        if ((i + j) & 1) g.roundRect(i * tile + 3, j * tile + 3, tile - 6, tile - 6, 18);
+      }
     }
-    for (let y = startY; y <= endY; y += grid) {
-      this.floorGfx.moveTo(startX, y);
-      this.floorGfx.lineTo(endX, y);
-    }
-    this.floorGfx.stroke({ color: state.place.gridColor, width: 1, alpha: 0.75 });
-
-    // Place-specific layered floor motifs
-    const motifStep = 288;
-    const mStartX = Math.floor((state.playerX - w * 0.8) / motifStep) * motifStep;
-    const mStartY = Math.floor((state.playerY - h * 0.8) / motifStep) * motifStep;
-
-    for (let x = mStartX; x <= endX + motifStep; x += motifStep) {
-      for (let y = mStartY; y <= endY + motifStep; y += motifStep) {
-        const mx = x - (pxOffset % motifStep) * 0.2;
-        const my = y - (pyOffset % motifStep) * 0.2;
-        if (state.place.id === 'bedroom') {
-          // Warm desk lamp pools + notebook margin dots
-          this.floorGfx.circle(mx + 60, my + 60, 44);
-          this.floorGfx.fill({ color: 0xfacc15, alpha: 0.035 });
-          this.floorGfx.rect(mx - 40, my - 40, 80, 52);
-          this.floorGfx.stroke({ color: state.place.accentColor, width: 1, alpha: 0.14 });
-        } else if (state.place.id === 'hall') {
-          // Hackathon table bays & power lanes
-          this.floorGfx.roundRect(mx - 64, my - 28, 128, 56, 8);
-          this.floorGfx.stroke({ color: 0x22d3ee, width: 1.2, alpha: 0.16 });
-          this.floorGfx.circle(mx, my, 6);
-          this.floorGfx.fill({ color: 0x22d3ee, alpha: 0.18 });
-        } else {
-          // Demo stage spotlight rings
-          this.floorGfx.circle(mx, my, 52);
-          this.floorGfx.stroke({ color: 0xff4d6d, width: 1.4, alpha: 0.18 });
-          this.floorGfx.circle(mx, my, 20);
-          this.floorGfx.fill({ color: 0x8b5cf6, alpha: 0.06 });
+    g.fill({ color: state.place.gridColor });
+    // Sprinkles
+    for (let i = x0; i <= x1; i++) {
+      for (let j = y0; j <= y1; j++) {
+        const n = Math.abs((i * 73856093) ^ (j * 19349663)) % 11;
+        if (n < 3) {
+          const x = i * tile + 30 + n * 24;
+          const y = j * tile + 80 - n * 18;
+          g.star(x, y, n === 0 ? 5 : 4, n === 0 ? 14 : 8, n === 0 ? 6 : 3);
+          g.fill({ color: state.place.accentColor, alpha: 0.4 });
         }
       }
     }
-
-    // Arena boundary ring (shrinks if boss uses shrinking_arena!)
-    this.floorGfx.circle(0, 0, state.arenaRadius);
-    this.floorGfx.stroke({
-      color: state.arenaRadius < state.maxArenaRadius - 20 ? 0xff4d6d : state.place.accentColor,
-      width: 3,
-      alpha: 0.55,
-    });
+    g.circle(0, 0, state.arenaRadius);
+    g.stroke({ color: state.arenaRadius < state.maxArenaRadius - 20 ? 0xff4d6d : 0xffffff, width: 12, alpha: 0.85 });
   }
 
   private drawZonesAndSubmit(state: RenderWorldState): void {
@@ -380,60 +321,42 @@ export class WorldRenderer {
   private drawEnemiesAndMidBoss(state: RenderWorldState): void {
     this.enemyGfx.clear();
 
+    const g = this.enemyGfx;
+    const ink = 0x1b1147;
     for (const e of state.enemies) {
       const flash = e.hitFlash > 0.1;
-      const r = e.radius;
-
-      if (e.type === 'bug') {
-        // Coral jagged beetle diamond + antennae
-        const col = flash ? 0xffffff : 0xff4d6d;
-        this.enemyGfx.poly([
-          e.x, e.y - r * 1.15,
-          e.x + r, e.y,
-          e.x, e.y + r * 1.15,
-          e.x - r, e.y,
-        ]);
-        this.enemyGfx.fill({ color: col });
-        this.enemyGfx.moveTo(e.x - r * 0.5, e.y - r * 0.7);
-        this.enemyGfx.lineTo(e.x - r * 0.95, e.y - r * 1.35);
-        this.enemyGfx.moveTo(e.x + r * 0.5, e.y - r * 0.7);
-        this.enemyGfx.lineTo(e.x + r * 0.95, e.y - r * 1.35);
-        this.enemyGfx.stroke({ color: col, width: 2 });
-      } else if (e.type === 'notification') {
-        // Fast orange-coral notification ping badge
-        const col = flash ? 0xffffff : 0xf97316;
-        this.enemyGfx.circle(e.x, e.y, r);
-        this.enemyGfx.fill({ color: col });
-        this.enemyGfx.circle(e.x + r * 0.45, e.y - r * 0.45, r * 0.36);
-        this.enemyGfx.fill({ color: 0xfacc15 });
-      } else if (e.type === 'scope_creep') {
-        // Expanding violet hexagon with warning ring
-        const col = flash ? 0xffffff : 0xc026d3;
-        const pts: number[] = [];
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2 + e.age * 0.7;
-          pts.push(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r);
-        }
-        this.enemyGfx.poly(pts);
-        this.enemyGfx.fill({ color: col, alpha: 0.88 });
-        this.enemyGfx.poly(pts);
-        this.enemyGfx.stroke({ color: 0xf472b6, width: 2 });
-      } else {
-        // merge_conflict: twin-forked chevron
-        const col = flash ? 0xffffff : e.isSplitChild ? 0xfb7185 : 0xfb923c;
-        this.enemyGfx.poly([
-          e.x - r, e.y - r * 0.9,
-          e.x - r * 0.25, e.y - r * 0.9,
-          e.x, e.y - r * 0.15,
-          e.x + r * 0.25, e.y - r * 0.9,
-          e.x + r, e.y - r * 0.9,
-          e.x + r * 0.35, e.y + r * 0.2,
-          e.x + r * 0.35, e.y + r,
-          e.x - r * 0.35, e.y + r,
-          e.x - r * 0.35, e.y + r * 0.2,
-        ]);
-        this.enemyGfx.fill({ color: col });
+      const r = e.radius * 1.15;
+      const bob = Math.sin(e.age * 10 + e.id) * 2;
+      const x = e.x;
+      const y = e.y + bob;
+      const col = flash
+        ? 0xffffff
+        : e.type === 'bug'
+          ? 0xff4f5e
+          : e.type === 'notification'
+            ? 0xffa31a
+            : e.type === 'scope_creep'
+              ? 0x9b5cff
+              : 0x36c95f;
+      // legs
+      for (const side of [-1, 1]) {
+        g.moveTo(x + side * r * 0.6, y + r * 0.2);
+        g.lineTo(x + side * (r + 6), y + r * 0.7 - bob);
+        g.moveTo(x + side * r * 0.4, y - r * 0.7);
+        g.lineTo(x + side * r * 0.9, y - r - 6);
       }
+      g.stroke({ color: ink, width: 3 });
+      g.circle(x, y, r);
+      g.fill({ color: col });
+      g.stroke({ color: ink, width: 3 });
+      for (const side of [-1, 1]) {
+        g.circle(x + side * r * 0.36, y - r * 0.15, r * 0.3);
+        g.fill({ color: 0xffffff });
+        g.circle(x + side * r * 0.32, y - r * 0.1, r * 0.14);
+        g.fill({ color: ink });
+      }
+      g.roundRect(x - r * 0.35, y + r * 0.35, r * 0.7, r * 0.2, 3);
+      g.fill({ color: ink });
     }
 
     // Mid-boss: "Wi-Fi Down"
@@ -460,12 +383,9 @@ export class WorldRenderer {
   private drawBullets(state: RenderWorldState): void {
     this.bulletGfx.clear();
     for (const b of state.bullets) {
-      this.bulletGfx.circle(b.x, b.y, b.radius);
-      this.bulletGfx.fill({ color: b.color });
-      if (!b.fromEnemy) {
-        this.bulletGfx.circle(b.x - b.vx * 0.012, b.y - b.vy * 0.012, b.radius * 0.7);
-        this.bulletGfx.fill({ color: 0x8b5cf6, alpha: 0.5 });
-      }
+      this.bulletGfx.circle(b.x, b.y, b.radius + 1.5);
+      this.bulletGfx.fill({ color: b.fromEnemy ? 0xff1f4b : 0xffe14d });
+      this.bulletGfx.stroke({ color: b.fromEnemy ? 0xffffff : 0x1b1147, width: 2.5 });
     }
   }
 
@@ -499,43 +419,34 @@ export class WorldRenderer {
       this.playerGfx.fill({ color: 0x22d3ee });
     }
 
-    // Player squash & stretch from velocity
+    // Hero: a kid in a hoodie with headphones
+    const g = this.playerGfx;
+    const ink = 0x1b1147;
     const speed = Math.hypot(state.playerVx, state.playerVy);
-    const stretch = state.playerDashing ? 1.28 : 1 + Math.min(0.14, speed / 1800);
-    const squash = 1 / Math.sqrt(stretch);
-    const moveAngle = speed > 15 ? Math.atan2(state.playerVy, state.playerVx) : state.playerAimAngle;
-
-    const blinkSkip = state.playerInvuln > 0 && !state.playerDashing && Math.floor(state.elapsed * 20) % 2 === 0;
-    const bodyColor = state.playerHitFlash > 0.1 ? 0xffffff : blinkSkip ? 0x8b5cf6 : 0x22d3ee;
-
-    const cos = Math.cos(moveAngle);
-    const sin = Math.sin(moveAngle);
-    const rx = 15 * stretch;
-    const ry = 14 * squash;
-
-    // Oriented diamond/ship body rotated in code
-    const pts = [
-      [rx, 0],
-      [-rx * 0.4, ry],
-      [-rx * 0.85, 0],
-      [-rx * 0.4, -ry],
-    ].map(([lx, ly]) => [
-      state.playerX + lx * cos - ly * sin,
-      state.playerY + lx * sin + ly * cos,
-    ]);
-
-    this.playerGfx.poly(pts.flat());
-    this.playerGfx.fill({ color: bodyColor });
-    this.playerGfx.poly(pts.flat());
-    this.playerGfx.stroke({ color: 0x8b5cf6, width: 2.5 });
-
-    // Core visor
-    this.playerGfx.circle(
-      state.playerX + Math.cos(state.playerAimAngle) * 5,
-      state.playerY + Math.sin(state.playerAimAngle) * 5,
-      5
-    );
-    this.playerGfx.fill({ color: 0x070914 });
+    const step = speed > 20 ? Math.sin(state.elapsed * 18) * 5 : 0;
+    const x = state.playerX;
+    const y = state.playerY + (speed > 20 ? -Math.abs(step) * 0.5 : Math.sin(state.elapsed * 4) * 1.5);
+    const blink = state.playerInvuln > 0 && !state.playerDashing && Math.floor(state.elapsed * 20) % 2 === 0;
+    const hoodie = state.playerHitFlash > 0.1 ? 0xffffff : blink ? 0xffd23f : 0xff7a2f;
+    const look = Math.cos(state.playerAimAngle) * 3;
+    g.circle(x - 8, y + 24 + step, 6);
+    g.circle(x + 8, y + 24 - step, 6);
+    g.fill({ color: ink });
+    g.roundRect(x - 15, y + 2, 30, 22, 10);
+    g.fill({ color: hoodie });
+    g.stroke({ color: ink, width: 3 });
+    g.circle(x, y - 10, 18);
+    g.fill({ color: 0xffd2a6 });
+    g.stroke({ color: ink, width: 3 });
+    g.roundRect(x - 16, y - 30, 32, 14, 7);
+    g.fill({ color: 0x3a2168 });
+    g.roundRect(x - 23, y - 18, 9, 18, 4);
+    g.roundRect(x + 14, y - 18, 9, 18, 4);
+    g.fill({ color: 0x21d4e8 });
+    g.stroke({ color: ink, width: 2.5 });
+    g.circle(x - 6 + look, y - 8, 3);
+    g.circle(x + 6 + look, y - 8, 3);
+    g.fill({ color: ink });
 
     // Muzzle flash
     if (state.muzzleFlash > 0.05) {

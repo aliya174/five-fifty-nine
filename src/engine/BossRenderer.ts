@@ -1,8 +1,8 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import type { BossConfig, BossShape } from '../types/game';
+import type { BossConfig } from '../types/game';
 
 interface LetterNode {
-  textObj: Text;
+  textObj: Container;
   char: string;
   targetX: number;
   targetY: number;
@@ -21,84 +21,12 @@ interface LetterNode {
   solvedY: number;
 }
 
-const FONT_STACK = "'Space Grotesk', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif";
+const FONT_STACK = "'Lilita One', system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif";
 
 function parseColorHex(hex: string): number {
   const clean = hex.replace('#', '');
   const n = parseInt(clean, 16);
   return Number.isFinite(n) ? n : 0xff4d6d;
-}
-
-function buildShapeOffsets(shape: BossShape, count: number): Array<{ x: number; y: number }> {
-  const offsets: Array<{ x: number; y: number }> = [];
-  for (let i = 0; i < count; i++) {
-    const t = i / Math.max(1, count - 1);
-    const angle = (i / count) * Math.PI * 2;
-    switch (shape) {
-      case 'monolith': {
-        const cols = 6;
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        const rows = Math.ceil(count / cols);
-        offsets.push({
-          x: (col - (cols - 1) / 2) * 22,
-          y: (row - (rows - 1) / 2) * 24,
-        });
-        break;
-      }
-      case 'hydra': {
-        const head = i % 3;
-        const local = Math.floor(i / 3) / Math.max(1, Math.ceil(count / 3));
-        const cx = (head - 1) * 58;
-        const cy = head === 1 ? -32 : 16;
-        const a = local * Math.PI * 2;
-        const r = 24 + (i % 2) * 14;
-        offsets.push({
-          x: cx + Math.cos(a) * r,
-          y: cy + Math.sin(a) * r,
-        });
-        break;
-      }
-      case 'spiral': {
-        const spiralAngle = t * Math.PI * 5;
-        const r = 18 + t * 78;
-        offsets.push({
-          x: Math.cos(spiralAngle) * r,
-          y: Math.sin(spiralAngle) * r,
-        });
-        break;
-      }
-      case 'glitch': {
-        const row = Math.floor(i / 7);
-        const col = i % 7;
-        const jitter = (row % 2 === 0 ? 1 : -1) * 14;
-        offsets.push({
-          x: (col - 3) * 22 + jitter,
-          y: (row - 2) * 26 + ((i % 3) - 1) * 6,
-        });
-        break;
-      }
-      case 'swarm_core': {
-        const ring = i < count * 0.45 ? 0 : 1;
-        const r = ring === 0 ? 34 : 74;
-        const a = angle * (ring === 0 ? 2.2 : 1.1);
-        offsets.push({
-          x: Math.cos(a) * r,
-          y: Math.sin(a) * r,
-        });
-        break;
-      }
-      case 'crown': {
-        const spike = i % 5;
-        const tier = Math.floor(i / 5) / Math.max(1, Math.ceil(count / 5));
-        const x = (spike - 2) * 32 + (tier - 0.5) * 14;
-        const y = -48 * (spike % 2 === 0 ? 1 : 0.35) + tier * 54;
-        offsets.push({ x, y });
-        break;
-      }
-    }
-  }
-  return offsets;
 }
 
 export class BossRenderer {
@@ -109,7 +37,7 @@ export class BossRenderer {
   private solvedLetters: LetterNode[] = [];
 
   private bossColor = 0xff4d6d;
-  private bossShape: BossShape = 'glitch';
+  private halfHeight = 60;
   private assembleElapsed = 0;
   private readonly assembleDuration = 1.35;
   private hitFlash = 0;
@@ -133,34 +61,62 @@ export class BossRenderer {
     this.lastHpRatio = 1;
     this.hitFlash = 0;
     this.bossColor = parseColorHex(config.color);
-    this.bossShape = config.shape;
     this.container.visible = true;
 
-    const rawText = typedProblem.trim() || config.bossName;
-    // Use Array.from so multi-byte / non-English graphemes split cleanly
-    const chars = Array.from(rawText).filter((ch) => ch.trim().length > 0);
-    const pool = chars.length > 0 ? chars : Array.from('DEADLINE');
-
-    // Repeat/pad to 32 letters so even short words form a dramatic destructible boss body
-    const targetCount = Math.min(44, Math.max(28, pool.length));
-    const displayChars: string[] = [];
-    for (let i = 0; i < targetCount; i++) {
-      displayChars.push(pool[i % pool.length]);
+    // Lay the typed sentence out in readable lines, so the boss literally spells the problem
+    const rawText = (typedProblem.trim() || config.bossName).toUpperCase().slice(0, 60);
+    const lines: string[] = [];
+    let line = '';
+    for (const word of rawText.split(/\s+/)) {
+      for (let start = 0; start < word.length; start += 10) {
+        const part = word.slice(start, start + 10);
+        if (line && line.length + 1 + part.length > 11) {
+          lines.push(line);
+          line = part;
+        } else {
+          line = line ? `${line} ${part}` : part;
+        }
+      }
     }
+    if (line) lines.push(line);
+    // A very short problem is repeated so the boss still has a body to break
+    while (lines.join('').length < 14) lines.push(lines[0] || 'DEADLINE');
 
-    const offsets = buildShapeOffsets(config.shape, displayChars.length);
+    const displayChars: string[] = [];
+    const offsets: Array<{ x: number; y: number }> = [];
+    lines.forEach((text, row) => {
+      const chars = Array.from(text);
+      chars.forEach((ch, col) => {
+        if (ch === ' ') return;
+        displayChars.push(ch);
+        offsets.push({
+          x: (col - (chars.length - 1) / 2) * 29,
+          y: (row - (lines.length - 1) / 2) * 35,
+        });
+      });
+    });
+    this.halfHeight = (lines.length * 35) / 2;
+
     const style = new TextStyle({
       fontFamily: FONT_STACK,
-      fontSize: 26,
-      fontWeight: '700',
-      fill: 0xffffff,
-      stroke: { color: 0x070914, width: 3 },
+      fontSize: 21,
+      fontWeight: '900',
+      fill: 0x1b1147,
     });
 
     for (let i = 0; i < displayChars.length; i++) {
       const ch = displayChars[i];
-      const textObj = new Text({ text: ch, style });
-      textObj.anchor.set(0.5);
+      // Each letter is a chunky block, so the player's words are easy to read
+      const textObj = new Container();
+      const tile = new Graphics();
+      tile.roundRect(-14, -12, 28, 32, 8);
+      tile.fill({ color: 0x1b1147 });
+      tile.roundRect(-14, -16, 28, 31, 8);
+      tile.fill({ color: 0xffffff });
+      tile.stroke({ color: 0x1b1147, width: 3 });
+      const letter = new Text({ text: ch.toUpperCase(), style });
+      letter.anchor.set(0.5);
+      textObj.addChild(tile, letter);
       textObj.tint = i % 4 === 0 ? 0xfacc15 : this.bossColor;
 
       const swirlAngle = (i / displayChars.length) * Math.PI * 4;
@@ -187,7 +143,7 @@ export class BossRenderer {
         scale: 1,
         state: 'assembling',
         // Spread knock-off thresholds from 0.96 down to 0.04 so every hit sheds letters
-        knockThreshold: 0.96 - (i / displayChars.length) * 0.92,
+        knockThreshold: 0.96 - (((i * 7919) % displayChars.length) / displayChars.length) * 0.92,
         shatterTimer: 0,
         solvedX: 0,
         solvedY: 0,
@@ -255,9 +211,10 @@ export class BossRenderer {
     const solvedWord = ['S', 'O', 'L', 'V', 'E', 'D'];
     const style = new TextStyle({
       fontFamily: FONT_STACK,
-      fontSize: 36,
-      fontWeight: '700',
-      fill: 0x22d3ee,
+      fontSize: 46,
+      fontWeight: '900',
+      fill: 0xffffff,
+      stroke: { color: 0x1b1147, width: 8 },
       dropShadow: {
         color: 0xfacc15,
         blur: 14,
@@ -278,7 +235,7 @@ export class BossRenderer {
       return {
         textObj,
         char: ch,
-        targetX: (idx - 2.5) * 30,
+        targetX: (idx - 2.5) * 38,
         targetY: -12,
         x: sx,
         y: sy,
@@ -291,7 +248,7 @@ export class BossRenderer {
         state: 'solved',
         knockThreshold: 0,
         shatterTimer: 0,
-        solvedX: (idx - 2.5) * 30,
+        solvedX: (idx - 2.5) * 38,
         solvedY: -12,
       };
     });
@@ -333,8 +290,8 @@ export class BossRenderer {
           node.x += node.vx * dt;
           node.y += node.vy * dt;
           // Floor bounce at local y = 95
-          if (node.y > 95 && node.vy > 0) {
-            node.y = 95;
+          if (node.y > 150 && node.vy > 0) {
+            node.y = 150;
             node.vy = -node.vy * 0.52;
             node.vx *= 0.82;
           }
@@ -359,7 +316,7 @@ export class BossRenderer {
       // Draw core aura behind letters
       this.auraGfx.clear();
       const pulse = 1 + Math.sin(elapsed * 5) * 0.08;
-      const coreRadius = (46 + 24 * hpRatio) * pulse;
+      const coreRadius = (this.halfHeight + 24 * hpRatio) * pulse;
       this.auraGfx.circle(0, 0, coreRadius * 1.45);
       this.auraGfx.fill({ color: this.bossColor, alpha: 0.1 + this.hitFlash * 0.22 });
       this.auraGfx.circle(0, 0, coreRadius * 0.85);
@@ -369,11 +326,18 @@ export class BossRenderer {
         alpha: 0.65,
       });
 
-      // Shape silhouette accent
-      if (this.bossShape === 'crown') {
-        this.auraGfx.poly([-58, 22, -48, -42, -16, -12, 0, -54, 16, -12, 48, -42, 58, 22]);
-        this.auraGfx.stroke({ color: this.bossColor, width: 1.5, alpha: 0.35 });
+      const top = -(this.halfHeight + 30);
+      for (const side of [-1, 1]) {
+        this.auraGfx.circle(side * 24, top, 19);
+        this.auraGfx.fill({ color: 0xffffff });
+        this.auraGfx.stroke({ color: 0x1b1147, width: 4 });
+        this.auraGfx.circle(side * 20, top + 3, 7);
+        this.auraGfx.fill({ color: 0x1b1147 });
+        this.auraGfx.moveTo(side * 46, top - 30);
+        this.auraGfx.lineTo(side * 8, top - 17);
+        this.auraGfx.stroke({ color: 0x1b1147, width: 8 });
       }
+
     } else {
       // SOLVED regroup sequence
       this.solvedElapsed += dt;

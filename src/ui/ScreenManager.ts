@@ -110,39 +110,58 @@ export class ScreenManager {
 
       <!-- TITLE SCREEN -->
       <section id="screen-title" class="screen">
-        <div class="panel">
-          <div class="badge-row">
-            <span class="pill pill-cyan">TOP-DOWN SURVIVAL</span>
-            <span class="pill pill-yellow" id="title-best-pill">BEST 0</span>
-          </div>
-          <h1 class="brand-clock">5<span>:</span>59</h1>
-          <p class="subtitle">
-            Everything breaks before deadline. Type your real problem — AI turns your own words into the final boss you have to defeat before 5:59.
-          </p>
-          <div class="btn-stack">
-            <button class="btn btn-primary" id="btn-play-story">
-              <i data-lucide="play"></i>
-              <span>Start 3-Min Run</span>
-            </button>
-            <button class="btn btn-accent" id="btn-play-demo">
-              <i data-lucide="zap"></i>
-              <span>30-Second Boss Demo</span>
-            </button>
-            <div class="btn-grid-2">
-              <button class="btn" id="btn-play-daily" title="${daily.dateKey}">
-                <i data-lucide="calendar"></i>
-                <span>Daily Boss</span>
-              </button>
-              <button class="btn" id="btn-play-endless">
-                <i data-lucide="infinity" id="endless-icon"></i>
-                <span id="endless-label">Endless</span>
-              </button>
+        <div class="home">
+          <div class="rays"></div>
+          <div class="skyline"></div>
+          <span class="floaty f1">BUG</span><span class="floaty f2">404</span><span class="floaty f3">WIFI?</span><span class="floaty f4">5:58</span>
+          <div class="home-inner">
+            <div class="best-chip" id="title-best-pill">BEST 0</div>
+            <h1 class="logo">5<span>:</span>59</h1>
+            <div class="ribbon">TYPE YOUR PROBLEM. FIGHT IT.</div>
+            <svg class="scene" viewBox="0 0 320 150" aria-hidden="true">
+              <g class="hero" stroke="#1b1147" stroke-width="4" stroke-linejoin="round">
+                <rect x="40" y="78" width="54" height="48" rx="20" fill="#ff7a2f"/>
+                <circle cx="67" cy="60" r="30" fill="#ffd2a6"/>
+                <path d="M38 55q4-33 34-31t26 30q-30-4-44-16q-4 12-16 17z" fill="#3a2168"/>
+                <path d="M36 62q-2-42 31-42t31 42" fill="none" stroke="#21d4e8" stroke-width="7"/>
+                <rect x="29" y="52" width="13" height="24" rx="6" fill="#21d4e8"/><rect x="92" y="52" width="13" height="24" rx="6" fill="#21d4e8"/>
+                <circle cx="58" cy="64" r="4" fill="#1b1147"/><circle cx="78" cy="64" r="4" fill="#1b1147"/>
+                <path d="M60 76q8 8 16 0" fill="none"/>
+                <path d="M48 126v16M86 126v16" stroke-width="10" stroke-linecap="round"/>
+              </g>
+              <g fill="#ffe14d" stroke="#1b1147" stroke-width="3"><circle cx="128" cy="92" r="7"/><circle cx="152" cy="84" r="8"/><circle cx="178" cy="76" r="9"/></g>
+              <g class="monster" stroke="#1b1147" stroke-width="4" stroke-linejoin="round">
+                <path d="M205 132q-22-30-6-66l-4-30l26 16q22-10 44 0l26-18l-4 32q18 36-6 66z" fill="#ff4f81"/>
+                <circle cx="226" cy="74" r="13" fill="#fff"/><circle cx="262" cy="74" r="13" fill="#fff"/>
+                <circle cx="222" cy="76" r="5" fill="#1b1147"/><circle cx="258" cy="76" r="5" fill="#1b1147"/>
+                <path d="M214 56l24 8M274 56l-24 8" stroke-linecap="round"/>
+                <path d="M218 100q26-12 52 0q-4 22-26 22t-26-22z" fill="#1b1147"/>
+                <path d="M228 98l6 10l7-11l8 11l7-10" fill="#fff" stroke-width="2"/>
+              </g>
+            </svg>
+            <button class="btn-play" id="btn-play-story"><i data-lucide="play"></i><span>PLAY</span></button>
+            <button class="btn-quick" id="btn-play-demo"><i data-lucide="zap"></i><span>Quick boss fight</span></button>
+            <div class="home-row">
+              <button class="btn-tile t1" id="btn-play-daily" title="${daily.dateKey}"><i data-lucide="calendar"></i><span>Daily</span></button>
+              <button class="btn-tile t2" id="btn-play-endless"><i data-lucide="infinity" id="endless-icon"></i><span id="endless-label">Endless</span></button>
+              <button class="btn-tile t3" id="btn-howto"><i data-lucide="help-circle"></i><span>How to</span></button>
             </div>
-            <button class="btn" id="btn-howto">
-              <i data-lucide="help-circle"></i>
-              <span>How to Play</span>
-            </button>
           </div>
+        </div>
+      </section>
+
+      <!-- MISSION BRIEFING -->
+      <section id="screen-brief" class="screen hidden">
+        <div class="panel">
+          <div class="brief-source" id="brief-source"></div>
+          <h2 class="input-heading" id="brief-name">Your boss</h2>
+          <p class="subtitle" id="brief-intro"></p>
+          <div class="howto-list">
+            <div class="howto-row"><div class="step">1</div><p><strong>Move</strong> with arrows / WASD, or drag on the left of your phone. You shoot automatically.</p></div>
+            <div class="howto-row"><div class="step">2</div><p><strong>Squash 12 bugs</strong> to wake your boss.</p></div>
+            <div class="howto-row"><div class="step">3</div><p><strong>Knock every letter off</strong> the boss before the clock hits 5:59. Space or DASH to dodge.</p></div>
+          </div>
+          <button class="btn-play small" id="btn-brief-go"><span>LET'S GO</span></button>
         </div>
       </section>
 
@@ -150,7 +169,7 @@ export class ScreenManager {
       <section id="screen-input" class="screen hidden">
         <div class="panel">
           <div class="badge-row">
-            <span class="pill pill-coral" id="input-mode-pill">STORY RUN</span>
+            <span class="pill pill-coral" id="input-mode-pill">90-SECOND RUN</span>
             <span class="pill">Never logged or saved</span>
           </div>
           <h2 class="input-heading">What's stressing you today?</h2>
@@ -194,7 +213,7 @@ export class ScreenManager {
             </div>
             <div class="howto-row">
               <div class="howto-icon"><i data-lucide="send"></i></div>
-              <p>Collect Progress gems to level up, defeat <strong>YOUR Boss</strong>, and reach <strong>SUBMIT</strong> before 5:59.</p>
+              <p>Squash bugs, then knock every letter off <strong>YOUR boss</strong> before 5:59.</p>
             </div>
           </div>
           <button class="btn btn-primary" id="btn-howto-back">Got It</button>
@@ -249,6 +268,8 @@ export class ScreenManager {
               <button class="icon-btn" id="btn-hud-pause" aria-label="Pause"><i data-lucide="pause"></i></button>
             </div>
           </div>
+
+          <div class="objective" id="hud-objective"></div>
 
           <div class="boss-hud hidden" id="boss-hud">
             <div class="boss-hud-top">
@@ -499,11 +520,11 @@ export class ScreenManager {
     const pill = this.el('input-mode-pill');
     const launchLabel = this.el('btn-launch-label');
     if (mode === 'demo') {
-      pill.textContent = '30-SECOND DEMO · STRAIGHT TO BOSS';
+      pill.textContent = 'QUICK BOSS FIGHT';
       pill.className = 'pill pill-yellow';
       launchLabel.textContent = 'Summon Boss Now';
     } else {
-      pill.textContent = 'STORY RUN · 12:00 TO 5:59';
+      pill.textContent = '90-SECOND RUN';
       pill.className = 'pill pill-coral';
       launchLabel.textContent = 'Face Your Boss';
     }
@@ -519,7 +540,7 @@ export class ScreenManager {
     this.el('char-count').textContent = String(problem.length);
 
     launchBtn.disabled = true;
-    this.el('btn-launch-label').textContent = 'Building Boss...';
+    this.el('btn-launch-label').textContent = 'AI is building your boss...';
 
     // Animate typed sentence flying off the input box into the arena!
     if (!this.reducedMotion) {
@@ -553,7 +574,7 @@ export class ScreenManager {
 
   showScreen(id: ScreenId): void {
     this.currentScreen = id;
-    const screens: ScreenId[] = ['title', 'input', 'howto', 'crisis', 'pause', 'levelup', 'result'];
+    const screens: ScreenId[] = ['title', 'input', 'howto', 'brief', 'crisis', 'pause', 'levelup', 'result'];
     for (const s of screens) {
       const el = document.getElementById(`screen-${s}`);
       if (!el) continue;
@@ -602,10 +623,10 @@ export class ScreenManager {
     const endlessIcon = this.el('endless-icon');
     endlessBtn.disabled = !wonOnce;
     if (wonOnce) {
-      endlessLabel.textContent = 'Endless Mode';
+      endlessLabel.textContent = 'Endless';
       endlessIcon.setAttribute('data-lucide', 'infinity');
     } else {
-      endlessLabel.textContent = 'Endless (Win Once)';
+      endlessLabel.textContent = 'Locked';
       endlessIcon.setAttribute('data-lucide', 'lock');
     }
     this.refreshIcons();
@@ -670,7 +691,27 @@ export class ScreenManager {
     this.showScreen('levelup');
   }
 
+  showBriefing(boss: BossConfig): Promise<void> {
+    this.el('brief-source').textContent =
+      boss.source === 'ai' ? 'AI MADE THIS BOSS FROM YOUR WORDS' : 'BACKUP BOSS (AI did not answer)';
+    this.el('brief-name').textContent = boss.bossName;
+    this.el('brief-intro').textContent = boss.intro;
+    this.showScreen('brief');
+    return new Promise((resolve) => {
+      this.el('btn-brief-go').addEventListener(
+        'click',
+        () => {
+          sound.unlock();
+          sound.playUiClick();
+          resolve();
+        },
+        { once: true }
+      );
+    });
+  }
+
   updateHud(hud: HudSnapshot): void {
+    this.el('hud-objective').textContent = hud.objective;
     const focusPct = Math.max(0, Math.min(100, (hud.focus / hud.maxFocus) * 100));
     this.hudFocusFill.style.width = `${focusPct}%`;
     this.hudFocusFill.style.background =

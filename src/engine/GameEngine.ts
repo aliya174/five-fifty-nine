@@ -80,7 +80,8 @@ export interface EngineCallbacks {
 
 const BEST_SCORE_KEY = 'five59_best_score';
 const WON_ONCE_KEY = 'five59_won_once';
-const STORY_DURATION = 190; // ~3 min 10 sec run from 12:00 to 5:59
+const STORY_DURATION = 90; // 90 second run shown as 12:00 to 5:59
+const BUGS_TO_WAKE = 12;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -238,7 +239,7 @@ export class GameEngine {
   // Progression & upgrades
   private level = 1;
   private progress = 0;
-  private progressNeeded = 25;
+  private progressNeeded = 36;
   private score = 0;
   private upgrades: Record<UpgradeId, number> = {
     commit: 1,
@@ -356,7 +357,7 @@ export class GameEngine {
 
     if (this.mode === 'demo') {
       // 30-second demo: start at 4:45 on Demo Stage with strong upgrades and spawn boss immediately!
-      this.elapsed = 148;
+      this.elapsed = 30;
       this.level = 5;
       this.upgrades = {
         commit: 3,
@@ -423,7 +424,7 @@ export class GameEngine {
 
     this.level = 1;
     this.progress = 0;
-    this.progressNeeded = 25;
+    this.progressNeeded = 36;
     this.score = 0;
     this.upgrades = {
       commit: 1,
@@ -476,7 +477,7 @@ export class GameEngine {
     this.midBossActive = false;
     this.midBossSpawned = true;
     this.midBossDefeated = true;
-    this.elapsed = Math.max(this.elapsed, 134);
+    this.elapsed = Math.max(this.elapsed, 24);
     this.upgrades.commit = Math.max(this.upgrades.commit, 3);
     this.upgrades.chai = Math.max(this.upgrades.chai, 2);
     this.upgrades.ai_teammate = Math.max(this.upgrades.ai_teammate, 2);
@@ -575,13 +576,10 @@ export class GameEngine {
 
     // Story / Daily milestones
     if (this.mode !== 'endless') {
-      if (!this.midBossSpawned && this.elapsed >= 64) {
-        this.spawnMidBoss();
-      }
-      if (!this.bossSpawned && this.elapsed >= 126) {
+      if (!this.bossSpawned && (this.enemiesDefeated >= BUGS_TO_WAKE || this.elapsed >= 22)) {
         this.spawnFinalBoss();
       }
-      if (this.elapsed >= STORY_DURATION) {
+      if (this.elapsed >= STORY_DURATION && !this.bossDefeated) {
         this.finishRun(false, 'time_up');
         return;
       }
@@ -626,8 +624,11 @@ export class GameEngine {
     // Delayed victory after SOLVED explosion in endless or story
     if (this.bossSolvedDelay > 0) {
       this.bossSolvedDelay -= dt;
-      if (this.bossSolvedDelay <= 0 && !this.submitActive && this.mode !== 'endless') {
-        this.spawnSubmitPortal();
+      if (this.bossSolvedDelay <= 0 && this.mode !== 'endless') {
+        sound.playSubmit();
+        this.score += Math.max(0, Math.round((STORY_DURATION - this.elapsed) * 40)) + 1000;
+        this.finishRun(true, 'submitted');
+        return;
       }
     }
 
@@ -919,13 +920,13 @@ export class GameEngine {
   }
 
   private updateSpawning(dt: number, timeProgress: number): void {
-    if (this.submitActive) return;
+    if (this.submitActive || this.bossDefeated && this.mode !== 'endless') return;
 
     this.spawnTimer -= dt;
     if (this.spawnTimer > 0) return;
 
     const activeCount = this.enemyPool.countActive();
-    const maxEnemies = this.mode === 'endless' ? 210 : 185;
+    const maxEnemies = this.mode === 'endless' ? 90 : this.bossActive ? 14 : 34;
     if (activeCount >= maxEnemies) {
       this.spawnTimer = 0.25;
       return;
@@ -933,11 +934,11 @@ export class GameEngine {
 
     // Ramp density over the run so swarms feel exciting & test 200 enemies smoothly
     const interval = this.bossActive
-      ? 0.95
+      ? 1.8
       : Math.max(0.24, 0.85 - timeProgress * 0.55 - (this.mode === 'endless' ? this.endlessWave * 0.05 : 0));
     this.spawnTimer = interval;
 
-    const packSize = this.bossActive ? 2 : timeProgress > 0.55 ? 4 : 3;
+    const packSize = this.bossActive ? 1 : 3;
     for (let i = 0; i < packSize; i++) {
       const r = this.rng();
       let type: EnemyType = 'bug';
@@ -1160,10 +1161,10 @@ export class GameEngine {
     this.bossSpawned = true;
     this.bossActive = true;
     this.bossDefeated = false;
-    this.bossMaxHp = this.mode === 'demo' ? 680 : 1050 + (this.endlessWave - 1) * 450;
+    this.bossMaxHp = this.mode === 'demo' ? 600 : 900 + (this.endlessWave - 1) * 450;
     this.bossHp = this.bossMaxHp;
     this.bossX = this.playerX;
-    this.bossY = this.playerY - 220;
+    this.bossY = this.playerY - 250;
     this.bossVx = 0;
     this.bossVy = 0;
     this.bossAttackIdx = 0;
@@ -1191,7 +1192,13 @@ export class GameEngine {
     const weakPointPulse = Math.floor(this.elapsed * 2) % 4 === 0;
     this.renderer.bossRenderer.update(dt, this.elapsed, hpRatio, weakPointPulse);
 
-    if (this.bossDefeated) return;
+    if (this.bossDefeated) {
+      // Glide in front of the player so the SOLVED moment is always on screen
+      const k = Math.min(1, dt * 7);
+      this.bossX += (this.playerX - this.bossX) * k;
+      this.bossY += (this.playerY - 130 - this.bossY) * k;
+      return;
+    }
 
     this.bossTauntTimer -= dt;
     if (this.bossTauntTimer <= 0) {
@@ -1221,7 +1228,7 @@ export class GameEngine {
       }
     } else {
       // Hover & orbit menacingly around arena
-      const targetDist = 195;
+      const targetDist = 240;
       const moveFactor = dist > targetDist ? 1 : -0.4;
       const orbitX = (-dy / dist) * 55;
       const orbitY = (dx / dist) * 55;
@@ -1369,7 +1376,10 @@ export class GameEngine {
           if (this.running) this.bossActive = false;
         }, 1600);
       } else {
-        this.bossSolvedDelay = 0.55;
+        this.bossSolvedDelay = 2.4;
+        this.bulletPool.clearAll();
+        this.enemyPool.clearAll();
+        this.playerInvuln = 10;
       }
     }
   }
@@ -1403,7 +1413,7 @@ export class GameEngine {
 
       // Check Final Boss hit
       if (this.bossActive && !this.bossDefeated && !b.hitIds.has(-99)) {
-        if (Math.hypot(b.x - this.bossX, b.y - this.bossY) < 62 + b.radius) {
+        if (Math.hypot((b.x - this.bossX) * 0.6, b.y - this.bossY) < 62 + b.radius) {
           b.hitIds.add(-99);
           this.damageFinalBoss(b.damage);
           this.spawnBurst(b.x, b.y, 0x22d3ee, 4, 90);
@@ -1481,7 +1491,7 @@ export class GameEngine {
         if (this.progress >= this.progressNeeded) {
           this.progress -= this.progressNeeded;
           this.level++;
-          this.progressNeeded = Math.round(this.progressNeeded * 1.28 + 10);
+          this.progressNeeded = Math.round(this.progressNeeded * 2 + 20);
           this.triggerLevelUp();
         }
       }
@@ -1510,6 +1520,7 @@ export class GameEngine {
 
   private hurtPlayer(amount: number, srcX: number, srcY: number): void {
     if (this.playerInvuln > 0 || this.ended) return;
+    amount = Math.round(amount * 0.7);
     this.focus = Math.max(0, this.focus - amount);
     this.damageTaken += amount;
     this.playerHitFlash = 1;
@@ -1684,6 +1695,11 @@ export class GameEngine {
       upgrades: { ...this.upgrades },
       endlessWave: this.endlessWave,
       enemyCount: this.enemyPool.countActive(),
+      objective: this.bossDefeated
+        ? 'PROBLEM SOLVED!'
+        : this.bossSpawned && this.bossActive
+          ? 'Knock every letter off your boss. Dodge the shots!'
+          : `Squash bugs to wake your boss  ${Math.min(this.enemiesDefeated, BUGS_TO_WAKE)}/${BUGS_TO_WAKE}`,
     });
   }
 

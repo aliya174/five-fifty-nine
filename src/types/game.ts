@@ -4,6 +4,7 @@ export type ScreenId =
   | 'title'
   | 'input'
   | 'howto'
+  | 'brief'
   | 'hud'
   | 'pause'
   | 'levelup'
@@ -96,6 +97,7 @@ export interface RunStats {
 }
 
 export interface HudSnapshot {
+  objective: string;
   focus: number;
   maxFocus: number;
   progress: number;

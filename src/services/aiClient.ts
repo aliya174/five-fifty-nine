@@ -17,7 +17,7 @@ export async function generateBossFromProblem(problem: string): Promise<BossFetc
   }
 
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 4000);
+  const timeout = window.setTimeout(() => controller.abort(), 8500);
 
   try {
     const resp = await fetch('/api/ai', {
@@ -54,7 +54,7 @@ export async function generateBossFromProblem(problem: string): Promise<BossFetc
 export async function generateJudgeVerdict(stats: RunStats): Promise<string> {
   const fallback = buildFallbackVerdict(stats);
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 4000);
+  const timeout = window.setTimeout(() => controller.abort(), 8500);
 
   try {
     const resp = await fetch('/api/ai', {

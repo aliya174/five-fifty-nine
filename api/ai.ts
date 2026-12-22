@@ -76,22 +76,25 @@ async function callLLM(systemPrompt: string, userPrompt: string): Promise<string
   const groqKey = process.env.GROQ_API_KEY?.trim();
 
   if (geminiKey) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`;
     const resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(3400),
+      signal: AbortSignal.timeout(7000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 360,
+          maxOutputTokens: 2048,
           responseMimeType: 'application/json',
         },
       }),
     });
-    if (!resp.ok) return null;
+    if (!resp.ok) {
+      console.error('Gemini error', resp.status);
+      return null;
+    }
     const data = (await resp.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
@@ -105,7 +108,7 @@ async function callLLM(systemPrompt: string, userPrompt: string): Promise<string
         'Content-Type': 'application/json',
         Authorization: `Bearer ${groqKey}`,
       },
-      signal: AbortSignal.timeout(3400),
+      signal: AbortSignal.timeout(7000),
       body: JSON.stringify({
         model: 'openai/gpt-oss-20b',
         temperature: 0.7,
