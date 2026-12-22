@@ -1,0 +1,96 @@
+import type { UpgradeDef, UpgradeId } from '../types/game';
+
+export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
+  commit: {
+    id: 'commit',
+    name: 'Commit',
+    tagline: 'Focused auto-fire bolts that slice through bugs.',
+    accent: '#22D3EE',
+    icon: 'git-commit-horizontal',
+    maxLevel: 5,
+    levelDescriptions: [
+      'Clean single shot toward nearest threat.',
+      'Dual parallel shots +25% damage.',
+      'Triple spread shot + faster projectile.',
+      'Piercing bolts pass through 2 enemies.',
+      'Rapid quad burst with heavy knockback.',
+    ],
+  },
+  chai: {
+    id: 'chai',
+    name: 'Chai',
+    tagline: 'Hot energy boost for move speed and fire rate.',
+    accent: '#FACC15',
+    icon: 'cup-soda',
+    maxLevel: 5,
+    levelDescriptions: [
+      '+12% move speed & +15% fire rate.',
+      '+22% move speed & +28% fire rate.',
+      '+30% move speed, +40% fire rate, shorter dash cooldown.',
+      '+38% move speed, +52% fire rate, wider gem magnet.',
+      'Maximum overclock: +48% speed & +65% fire rate.',
+    ],
+  },
+  rubber_duck: {
+    id: 'rubber_duck',
+    name: 'Rubber Duck',
+    tagline: 'Orbiting debugger ducks block hits and shred swarms.',
+    accent: '#FDE047',
+    icon: 'shield',
+    maxLevel: 5,
+    levelDescriptions: [
+      '1 orbiting duck circles you.',
+      '2 ducks orbit faster with wider radius.',
+      '3 ducks deal heavy contact knockback.',
+      '4 ducks orbit at high speed.',
+      '5 golden ducks form a full defensive ring.',
+    ],
+  },
+  ctrl_z: {
+    id: 'ctrl_z',
+    name: 'Ctrl+Z',
+    tagline: 'Instantly rewinds lost Focus and boosts max capacity.',
+    accent: '#34D399',
+    icon: 'rotate-ccw',
+    maxLevel: 5,
+    levelDescriptions: [
+      'Restore 30 Focus now + 10 max Focus.',
+      'Restore 35 Focus + slow passive Focus regen.',
+      'Restore 40 Focus + 15 max Focus + faster regen.',
+      'Restore 45 Focus + brief shield after taking hits.',
+      'Full Focus restore + strong emergency rewind.',
+    ],
+  },
+  cut_scope: {
+    id: 'cut_scope',
+    name: 'Cut Scope',
+    tagline: 'Screen-clearing blast, at the cost of a small score trim.',
+    accent: '#FF4D6D',
+    icon: 'scissors',
+    maxLevel: 5,
+    levelDescriptions: [
+      'Blast nearby foes now (-80 score) + periodic pulse.',
+      'Wider screen blast (-80 score) + faster shockwave.',
+      'Heavy blast damages bosses too (-80 score).',
+      'Frequent shockwaves push enemies back (-80 score).',
+      'Massive screen-wide purge every 7s (-80 score).',
+    ],
+  },
+  ai_teammate: {
+    id: 'ai_teammate',
+    name: 'AI Teammate',
+    tagline: 'Strong helper drone — occasionally hallucinates a Bug.',
+    accent: '#A78BFA',
+    icon: 'bot',
+    maxLevel: 5,
+    levelDescriptions: [
+      'Deploy 1 rapid-fire helper drone.',
+      'Drone fires twin plasma bolts.',
+      'Deploy a 2nd drone + faster targeting.',
+      'Drones deal heavy crit damage to bosses.',
+      'Dual overdrive drones with rapid lock-on.',
+    ],
+  },
+};
+
+export const UPGRADE_LIST: UpgradeDef[] = Object.values(UPGRADES);
