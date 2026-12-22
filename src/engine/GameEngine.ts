@@ -1169,7 +1169,7 @@ export class GameEngine {
     this.bossActive = true;
     this.bossDefeated = false;
     this.bossIntroInvuln = 1.05;
-    this.bossMaxHp = this.mode === 'demo' ? 2100 : 950 + (this.endlessWave - 1) * 550;
+    this.bossMaxHp = this.mode === 'demo' ? 7600 : 950 + (this.endlessWave - 1) * 550;
     this.bossHp = this.bossMaxHp;
     this.bossX = this.playerX;
     this.bossY = this.playerY - 250;
