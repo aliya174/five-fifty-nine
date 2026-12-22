@@ -151,15 +151,10 @@ export class BossRenderer {
     const offsets = buildShapeOffsets(config.shape, displayChars.length);
     const style = new TextStyle({
       fontFamily: FONT_STACK,
-      fontSize: 22,
+      fontSize: 26,
       fontWeight: '700',
       fill: 0xffffff,
-      dropShadow: {
-        color: this.bossColor,
-        blur: 8,
-        distance: 0,
-        alpha: 0.9,
-      },
+      stroke: { color: 0x070914, width: 3 },
     });
 
     for (let i = 0; i < displayChars.length; i++) {

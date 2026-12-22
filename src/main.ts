@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
   const uiRoot = document.getElementById('ui-root')!;
 
   const renderer = new WorldRenderer();
-  await renderer.init(canvasHost);
+  const rendererReady = renderer.init(canvasHost);
 
   let engine!: GameEngine;
   let screenManager!: ScreenManager;
@@ -38,6 +38,7 @@ async function bootstrap(): Promise<void> {
 
   screenManager = new ScreenManager(uiRoot, {
     onStartProblem: async (mode, problemText) => {
+      await rendererReady;
       const result = await generateBossFromProblem(problemText);
       if (result.crisis) {
         screenManager.showScreen('crisis');
@@ -51,7 +52,8 @@ async function bootstrap(): Promise<void> {
         bossConfig: result.boss,
       });
     },
-    onStartDaily: () => {
+    onStartDaily: async () => {
+      await rendererReady;
       const daily = getDailyBoss();
       lastRunConfig = { mode: 'daily', problemText: daily.boss.bossName };
       screenManager.showScreen('hud');
@@ -61,7 +63,8 @@ async function bootstrap(): Promise<void> {
         bossConfig: daily.boss,
       });
     },
-    onStartEndless: () => {
+    onStartEndless: async () => {
+      await rendererReady;
       const daily = getDailyBoss();
       lastRunConfig = { mode: 'endless', problemText: 'Endless Crunch' };
       screenManager.showScreen('hud');
@@ -157,6 +160,7 @@ async function bootstrap(): Promise<void> {
   });
 
   screenManager.showScreen('title');
+  await rendererReady;
 
   // Hidden test-only bridge for automated verification (not surfaced in UI)
   (window as unknown as Record<string, unknown>).__five59Test = {

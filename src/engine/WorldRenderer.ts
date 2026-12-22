@@ -187,26 +187,19 @@ export class WorldRenderer {
   private applyQualityFilters(): void {
     if (this.lowQualityMode) {
       // Lower glow quality automatically on slow phones
-      this.glowFilter = new GlowFilter({
-        distance: 8,
-        outerStrength: 1.1,
-        innerStrength: 0,
-        color: 0x22d3ee,
-        quality: 0.05,
-      });
-      this.playerGfx.filters = [this.glowFilter];
+      this.playerGfx.filters = [];
       this.bulletGfx.filters = [];
     } else {
       this.glowFilter = new GlowFilter({
-        distance: 14,
-        outerStrength: 1.6,
-        innerStrength: 0.2,
+        distance: 12,
+        outerStrength: 1.4,
+        innerStrength: 0.15,
         color: 0x22d3ee,
-        quality: 0.12,
+        quality: 0.1,
       });
       this.bloomFilter = new BloomFilter({
-        strength: 1.4,
-        quality: 3,
+        strength: 1.2,
+        quality: 2,
       });
       this.playerGfx.filters = [this.glowFilter];
       this.bulletGfx.filters = [this.bloomFilter];
@@ -215,9 +208,9 @@ export class WorldRenderer {
 
   checkAdaptiveQuality(dt: number): void {
     if (this.perfChecked || this.lowQualityMode) return;
-    if (dt > 0.03) {
+    if (dt > 0.025) {
       this.slowFrames++;
-      if (this.slowFrames >= 18) {
+      if (this.slowFrames >= 10) {
         this.lowQualityMode = true;
         this.perfChecked = true;
         this.applyQualityFilters();

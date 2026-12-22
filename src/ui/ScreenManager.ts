@@ -225,42 +225,44 @@ export class ScreenManager {
 
       <!-- GAME HUD -->
       <div id="hud-screen" class="hidden">
-        <div class="hud-top">
-          <div class="hud-focus-box">
-            <div class="hud-bar-head">
-              <span>FOCUS</span>
-              <span id="hud-focus-text">100/100</span>
+        <div class="hud-top-stack">
+          <div class="hud-top">
+            <div class="hud-focus-box">
+              <div class="hud-bar-head">
+                <span>FOCUS</span>
+                <span id="hud-focus-text">100/100</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" id="hud-focus-fill" style="width:100%;background:var(--emerald);"></div>
+              </div>
+              <div class="hud-upgrades-mini" id="hud-upgrades-mini"></div>
+            </div>
+
+            <div class="hud-clock-box">
+              <div class="hud-clock" id="hud-clock">12:00</div>
+              <div class="hud-place" id="hud-place">Bedroom</div>
+            </div>
+
+            <div class="hud-right-box">
+              <div class="hud-score-pill" id="hud-score">0</div>
+              <button class="icon-btn" id="btn-hud-mute" aria-label="Mute"><i data-lucide="volume-2"></i></button>
+              <button class="icon-btn" id="btn-hud-pause" aria-label="Pause"><i data-lucide="pause"></i></button>
+            </div>
+          </div>
+
+          <div class="boss-hud hidden" id="boss-hud">
+            <div class="boss-hud-top">
+              <span id="boss-name-el" style="color:var(--coral);">BOSS</span>
+              <span class="boss-weak" id="boss-weak-el">Weak point: ...</span>
             </div>
             <div class="bar-track">
-              <div class="bar-fill" id="hud-focus-fill" style="width:100%;background:var(--emerald);"></div>
+              <div class="bar-fill" id="boss-bar-fill" style="width:100%;background:var(--coral);"></div>
             </div>
-            <div class="hud-upgrades-mini" id="hud-upgrades-mini"></div>
+            <div class="boss-taunt" id="boss-taunt-el"></div>
           </div>
 
-          <div class="hud-clock-box">
-            <div class="hud-clock" id="hud-clock">12:00</div>
-            <div class="hud-place" id="hud-place">Bedroom</div>
-          </div>
-
-          <div class="hud-right-box">
-            <div class="hud-score-pill" id="hud-score">0</div>
-            <button class="icon-btn" id="btn-hud-mute" aria-label="Mute"><i data-lucide="volume-2"></i></button>
-            <button class="icon-btn" id="btn-hud-pause" aria-label="Pause"><i data-lucide="pause"></i></button>
-          </div>
+          <div class="hud-banner" id="hud-banner"></div>
         </div>
-
-        <div class="boss-hud hidden" id="boss-hud">
-          <div class="boss-hud-top">
-            <span id="boss-name-el" style="color:var(--coral);">BOSS</span>
-            <span class="boss-weak" id="boss-weak-el">Weak point: ...</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill" id="boss-bar-fill" style="width:100%;background:var(--coral);"></div>
-          </div>
-          <div class="boss-taunt" id="boss-taunt-el"></div>
-        </div>
-
-        <div class="hud-banner" id="hud-banner"></div>
 
         <div class="hud-progress-wrap">
           <div class="hud-progress-fill" id="hud-progress-fill" style="width:0%"></div>
@@ -434,6 +436,8 @@ export class ScreenManager {
     });
     this.el('btn-crisis-back').addEventListener('click', () => {
       sound.playUiClick();
+      textarea.value = '';
+      charCount.textContent = '0';
       this.showScreen('title');
     });
 
@@ -719,7 +723,7 @@ export class ScreenManager {
       if (idx >= fullName.length) window.clearInterval(typeTimer);
     }, 35);
 
-    this.showBanner(`WARNING: ${boss.bossName.toUpperCase()} — ${boss.intro}`, 3200);
+    this.showBanner(`BOSS INCOMING: ${fullName}`, 1800);
   }
 
   showBanner(text: string, durationMs = 2600): void {
