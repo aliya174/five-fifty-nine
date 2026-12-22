@@ -1,9 +1,9 @@
 # 5:59
 
-A midnight-hackathon top-down survival action game where **your real problem becomes the final boss** you have to defeat before **5:59**.
+A top-down browser survival game where **your real problem becomes the boss** you have to defeat before **5:59**.
 
 - **Live Game:** https://five-fifty-nine.vercel.app
-- **Source Code:** https://github.com/aliya174/five-fifty-nine
+- **GitHub Repo:** https://github.com/aliya174/five-fifty-nine
 
 ![5:59 Thumbnail](docs/thumbnail-1200x800.png)
 
@@ -11,95 +11,98 @@ A midnight-hackathon top-down survival action game where **your real problem bec
 
 ## What It Does
 
-You start at **12:00** with a looming **5:59** deadline. Move with **WASD / Arrow keys** (or the on-screen touch joystick), auto-fire weapons at waves of **Bugs**, **Notifications**, **Scope Creep**, and **Merge Conflicts**, and press **Space** (or tap **DASH**) for brief invincibility.
+You play a 90-second run shown as **12:00 to 5:59**, moving across **Bedroom** (`12:00 – 2:00`), **Hackathon Hall** (`2:00 – 4:00`), and **Demo Stage** (`4:00 – 5:59`). Your weapons aim and fire automatically while you dodge **Bugs**, **Notifications**, **Scope Creep**, and **Merge Conflicts**.
 
-Collect **Progress** gems to level up and choose from 6 upgrades (5 levels each):
-- **Commit** — focused auto-fire shots that scale to piercing quad bursts
-- **Chai** — boosts movement speed, fire rate, dash cooldown, and gem magnet range
-- **Rubber Duck** — orbiting debugger ducks that block bullets and shred nearby swarms
-- **Ctrl+Z** — restores lost **Focus** (health) and increases max Focus capacity
-- **Cut Scope** — screen-clearing blast that also deducts 80 score
-- **AI Teammate** — helper drones that deal strong damage, but occasionally hallucinate and spawn a Bug
-
-A run lasts up to 90 seconds (shown as 12:00 to 5:59): squash 12 bugs to wake **your boss**, then knock every letter off it. Also includes **Daily Boss** and **Endless** (unlocked after one win).
+- Squash **12 bugs** (or survive 22 seconds) to wake your boss, then defeat it before `5:59`.
+- Health is called **Focus**; hitting `0` or reaching `5:59` before defeating the boss ends the run.
+- Collect **Progress** gems to level up and choose 1 of 3 upgrade cards (up to 5 levels each): **Commit**, **Chai**, **Rubber Duck**, **Ctrl+Z**, **Cut Scope** (blast that also trims score), and **AI Teammate** (helper drones that occasionally hallucinate a Bug).
+- Modes: **Play** (90s run), **Quick boss fight** (starts straight at the boss with strong upgrades), **Daily** (daily date-seeded boss and map), and **Endless** (unlocked after winning once).
 
 ---
 
-## The Twist
+## Our Twist
 
-Before the run starts, the game asks **"What's stressing you today?"** (up to 120 characters).
+Before a run starts, the game asks **"What's stressing you today?"** (max 120 characters, with 4 tap-to-fill examples).
 
-- Your typed sentence **flies off the input box** and swirls into the arena to form **the boss's physical body** letter by letter (with full system-font fallback for non-English scripts).
-- Every hit **knocks real letters off** the boss—they spin, bounce, and shatter as health drops.
-- On the killing blow, time slows down, every remaining letter explodes, and the fragments **regroup to spell `SOLVED`** with confetti.
-- Want to see it immediately? Click **Quick boss fight** on the home screen to jump straight to the boss with strong upgrades.
-
----
-
-## AI Mode & Safety
-
-A single Vercel serverless function ([`api/ai.ts`](api/ai.ts)) sends the player's problem text to an LLM and requests JSON only:
-- `bossName`, `intro`, 4 `taunts`, `color`, `shape` (`monolith`, `hydra`, `spiral`, `glitch`, `swarm_core`, `crown`), 3 `attacks` (`charge`, `bullet_ring`, `spiral`, `summon_minions`, `slow_zone`, `shrinking_arena`), `weakPoint`, and `victoryLine`.
-- After the run finishes, the same endpoint generates a short, funny **Judge's Verdict** referencing your real run stats.
-- **Privacy & Kindness:** Nothing the player types is saved or logged. Prompts instruct the AI to symbolize the problem kindly, never insult the player, and never name real people.
-- **Crisis Guardrail:** If input mentions self-harm or crisis language, no boss is generated; the game calmly shows a supportive message encouraging talking to someone trusted along with India's 24/7 **Tele-MANAS helpline (`14416`)**.
+- Your typed sentence flies off the input box and builds **the boss's body out of chunky letter tiles** spelling your words.
+- Every hit knocks real letters off the boss—they spin, bounce, and shatter as health drops.
+- On the killing blow, time slows down, the remaining letters burst outward, and they regroup to spell **`SOLVED`** with confetti.
 
 ---
 
-## How AI Output Is Checked
+## Controls
 
-Every LLM response is treated as untrusted input and verified on both the server ([`api/ai.ts`](api/ai.ts)) and the client ([`src/data/bosses.ts`](src/data/bosses.ts)):
-1. **Timeouts** (7 seconds on the server, 8.5 seconds in the browser).
-2. **Allowlist enforcement** for `shape` and `attacks` (invalid entries fall back to safe defaults).
-3. **Hex & contrast clamping** for `color` (must be `#RRGGBB` with luminance `>= 0.28` so the boss stays visible on the `#070914` midnight background).
-4. **Length & whitespace sanitization** on all strings (`bossName <= 40`, `intro <= 96`, `taunts <= 64`, `verdict <= 180`).
-5. **Zero-key fallback:** If no API key is configured, the request times out, or JSON validation fails, the game falls back seamlessly to 6 built-in bosses and local verdicts.
+- **Move:** `WASD` / `Arrow keys` on desktop, or drag the virtual joystick on the left side of a touch screen.
+- **Aim & Shoot:** Automatic toward the nearest threat.
+- **Dash:** `Space` or tap the **DASH** button for brief invincibility.
+- **Level-Up Cards:** Click/tap a card, or press `1`, `2`, or `3`.
+- **Pause / Resume:** `Escape`, `P`, or the top-right pause button.
+
+---
+
+## How the AI Is Used
+
+A single Vercel serverless function ([`api/ai.ts`](api/ai.ts)) handles `POST /api/ai` for two actions:
+1. **`boss`:** Turns the player's problem text into JSON (`bossName`, `intro`, 4 `taunts`, `color`, `shape`, 3 `attacks`, `weakPoint`, and `victoryLine`) and shows a mission briefing before the fight.
+2. **`verdict`:** Writes a short post-run **Judge's Verdict** referencing your actual run stats.
+
+**Privacy & Safety:** Player text is never saved or logged. Prompts instruct the model to symbolize the problem kindly without insulting the player or naming real people. If self-harm or crisis language is detected (checked on both client and server), no boss is created and a calm support screen is shown with India's 24/7 **Tele-MANAS helpline (`14416`)**.
+
+---
+
+## How AI Boss Output Is Checked
+
+Every response from `/api/ai` is validated in [`api/ai.ts`](api/ai.ts) and [`src/data/bosses.ts`](src/data/bosses.ts):
+- **Timeouts:** 7-second timeout on the server (`AbortSignal.timeout(7000)`) and 8.5-second abort timeout on the client.
+- **Allowlists:** `shape` must be one of `monolith`, `hydra`, `spiral`, `glitch`, `swarm_core`, `crown`; `attacks` must pick 3 from `charge`, `bullet_ring`, `spiral`, `summon_minions`, `slow_zone`, `shrinking_arena`.
+- **Color clamping:** `color` must be `#RRGGBB` with relative luminance `>= 0.28` so the boss remains legible.
+- **String sanitization:** Strips newlines/tabs and clamps lengths (`bossName <= 40`, `intro <= 96`, `taunts <= 64`, `weakPoint <= 36`, `victoryLine <= 72`, `verdict <= 180`).
+- **Fallback:** Missing API keys, timeouts, or invalid JSON fall back automatically to 6 built-in bosses and local verdicts.
 
 ---
 
 ## Free Models Used
 
-The serverless function works with either free-tier provider via Vercel environment variables:
-- **Google Gemini (Free Tier):** `gemini-3.5-flash-lite` via `GEMINI_API_KEY` (`responseMimeType: "application/json"`)
-- **Groq Cloud (Free Tier):** `openai/gpt-oss-20b` via `GROQ_API_KEY` (`response_format: { type: "json_object" }`)
-
-API keys live strictly in Vercel environment variables—never in client code or GitHub.
+Configured via Vercel environment variables only (never in client code or GitHub):
+- **Google Gemini:** `gemini-3.5-flash-lite` via `GEMINI_API_KEY` (`responseMimeType: "application/json"`).
+- **Groq (supported alternative):** `openai/gpt-oss-20b` via `GROQ_API_KEY` (`response_format: { type: "json_object" }`).
 
 ---
 
 ## Scoring
 
-- **Bugs / Notifications / Merge Conflicts:** +18 points each
-- **Scope Creep:** +35 points
-- **Progress Gems:** +10 points
-- **Final Boss Defeated:** +1,200 points
-- **Boss solved before 5:59:** +1,000 base bonus plus +40 points per remaining second
-- **Cut Scope Upgrade:** -80 points per activation in exchange for a screen-clearing blast
+- **Bugs / Notifications / Merge Conflicts:** `+18` points each
+- **Scope Creep:** `+35` points each
+- **Progress Gems:** `+10` points each
+- **Final Boss Defeated:** `+1,200` points
+- **Solved Before 5:59:** `+1,000` base bonus plus `+40` points per remaining second
+- **Cut Scope Picked:** `-80` points per activation
 - **Ranks:** `D`, `C`, `B`, `B+`, `A`, `S`, `S+`
-- Best score and Endless unlock state are stored locally in `localStorage`.
+
+---
+
+## Run Locally
+
+```bash
+npm install
+npm run dev      # Frontend on http://localhost:5173 (uses built-in fallback bosses)
+npm run build    # Type-check + production bundle into dist/
+```
+
+To run with live AI locally, deploy to Vercel or run with Vercel CLI (`vercel dev`) and set `GEMINI_API_KEY` (or `GROQ_API_KEY`).
 
 ---
 
 ## Known Limits
 
-- **No cloud accounts or database:** Best scores and Endless unlock are saved in browser `localStorage` only.
-- **Free-tier AI rate limits:** Heavy simultaneous traffic can hit Gemini/Groq free-tier RPM/RPD caps; the game automatically falls back to built-in bosses after a short timeout so gameplay never blocks.
-- **Local `vite dev` vs serverless `/api/ai`:** Running `npm run dev` serves the frontend in fallback mode unless run through `vercel dev` or deployed to Vercel.
-
----
-
-## Tech Stack
-
-- **Build & Language:** Vite + TypeScript
-- **Rendering:** [PixiJS v8](https://github.com/pixijs/pixijs), all art drawn in code
-- **UI Motion & Icons:** [GSAP](https://gsap.com) + [Lucide](https://lucide.dev)
-- **Audio & Celebration:** [ZzFX](https://github.com/KilledByAPixel/ZzFX) + Web Audio API dynamic music + [`canvas-confetti`](https://github.com/catdad/canvas-confetti)
-- **Testing:** [Playwright](https://github.com/microsoft/playwright)
+- **Local storage only:** Best score and Endless unlock are saved in browser `localStorage` with no accounts or global leaderboard.
+- **Free-tier AI caps:** Rate limits or network timeouts automatically drop back to the 6 built-in bosses.
+- **`npm run dev` has no `/api/ai` route:** Vite alone serves the frontend in fallback mode; `/api/ai` runs on Vercel.
 
 ---
 
 ## Screenshots
 
-| Title Screen | Word-Boss Fight | Result & Verdict |
+| Home Screen | Boss Fight | Result & Verdict |
 |---|---|---|
-| ![Title](docs/screenshots/01-title-laptop.png) | ![Boss Fight](docs/screenshots/03-boss-fight-laptop.png) | ![Result](docs/screenshots/04-result-win-laptop.png) |
+| ![Home](docs/screenshots/01-title-laptop.png) | ![Boss Fight](docs/screenshots/03-boss-fight-laptop.png) | ![Result](docs/screenshots/04-result-win-laptop.png) |
