@@ -159,8 +159,17 @@ async function bootstrap(): Promise<void> {
       void screenManager.showResult(stats);
     },
     onPauseRequest: () => {
-      engine.setPaused(true);
-      screenManager.showScreen('pause');
+      const cur = screenManager.getCurrentScreen();
+      if (cur === 'levelup') return;
+      if (cur === 'pause') {
+        screenManager.showScreen('hud');
+        engine.setPaused(false);
+        return;
+      }
+      if (cur === 'hud') {
+        engine.setPaused(true);
+        screenManager.showScreen('pause');
+      }
     },
   });
 
@@ -185,8 +194,10 @@ async function bootstrap(): Promise<void> {
     damageBossTo: (hp: number) => {
       const anyEngine = engine as unknown as {
         bossHp: number;
+        bossIntroInvuln: number;
         damageFinalBoss: (amt: number) => void;
       };
+      anyEngine.bossIntroInvuln = 0;
       if (anyEngine.bossHp > hp) {
         anyEngine.damageFinalBoss(anyEngine.bossHp - hp);
       }

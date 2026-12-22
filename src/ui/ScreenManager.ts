@@ -59,7 +59,7 @@ export interface UiHandlers {
   onResume: () => void;
   onPause: () => void;
   onQuitToTitle: () => void;
-  onRetry: () => void;
+  onRetry: () => void | Promise<void>;
   onRequestVerdict: (stats: RunStats) => Promise<string>;
 }
 
@@ -72,6 +72,7 @@ export class ScreenManager {
   private lastStats: RunStats | null = null;
   private currentVerdict = '';
   private levelChoices: UpgradeDef[] = [];
+  private bossTypeTimer: number | null = null;
 
   // Cached HUD refs
   private hudFocusFill!: HTMLElement;
@@ -477,9 +478,16 @@ export class ScreenManager {
       sound.playUiClick();
       this.handlers.onQuitToTitle();
     });
-    this.el('btn-retry').addEventListener('click', () => {
+    this.el('btn-retry').addEventListener('click', async () => {
+      const btn = this.el<HTMLButtonElement>('btn-retry');
+      if (btn.disabled) return;
+      btn.disabled = true;
       sound.playUiClick();
-      this.handlers.onRetry();
+      try {
+        await this.handlers.onRetry();
+      } finally {
+        btn.disabled = false;
+      }
     });
     this.el('btn-result-title').addEventListener('click', () => {
       sound.playUiClick();
@@ -572,8 +580,18 @@ export class ScreenManager {
     }
   }
 
+  getCurrentScreen(): ScreenId {
+    return this.currentScreen;
+  }
+
   showScreen(id: ScreenId): void {
     this.currentScreen = id;
+    if (id === 'title' || id === 'result') {
+      if (this.bossTypeTimer !== null) {
+        window.clearInterval(this.bossTypeTimer);
+        this.bossTypeTimer = null;
+      }
+    }
     const screens: ScreenId[] = ['title', 'input', 'howto', 'brief', 'crisis', 'pause', 'levelup', 'result'];
     for (const s of screens) {
       const el = document.getElementById(`screen-${s}`);
@@ -755,13 +773,20 @@ export class ScreenManager {
   }
 
   showBossBanner(boss: BossConfig): void {
+    if (this.bossTypeTimer !== null) {
+      window.clearInterval(this.bossTypeTimer);
+      this.bossTypeTimer = null;
+    }
     this.bossNameEl.textContent = '';
     const fullName = boss.bossName.toUpperCase();
     let idx = 0;
-    const typeTimer = window.setInterval(() => {
+    this.bossTypeTimer = window.setInterval(() => {
       idx++;
       this.bossNameEl.textContent = fullName.slice(0, idx);
-      if (idx >= fullName.length) window.clearInterval(typeTimer);
+      if (idx >= fullName.length && this.bossTypeTimer !== null) {
+        window.clearInterval(this.bossTypeTimer);
+        this.bossTypeTimer = null;
+      }
     }, 35);
 
     this.showBanner(`BOSS INCOMING: ${fullName}`, 1800);

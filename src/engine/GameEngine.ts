@@ -305,6 +305,7 @@ export class GameEngine {
   private bossCurrentTaunt = '';
   private bossTauntTimer = 0;
   private bossSolvedDelay = 0;
+  private bossIntroInvuln = 0;
   private endlessWave = 1;
 
   // Submit zone
@@ -356,8 +357,8 @@ export class GameEngine {
     this.resetWorld();
 
     if (this.mode === 'demo') {
-      // 30-second demo: start at 4:45 on Demo Stage with strong upgrades and spawn boss immediately!
-      this.elapsed = 30;
+      // Quick boss fight: start at 4:00 on Demo Stage with strong upgrades
+      this.elapsed = 60;
       this.level = 5;
       this.upgrades = {
         commit: 3,
@@ -463,6 +464,7 @@ export class GameEngine {
     this.bossActive = false;
     this.bossDefeated = false;
     this.bossSolvedDelay = 0;
+    this.bossIntroInvuln = 0;
     this.bossCurrentTaunt = '';
     this.endlessWave = 1;
 
@@ -621,14 +623,19 @@ export class GameEngine {
       }
     }
 
-    // Delayed victory after SOLVED explosion in endless or story
+    // Delayed victory / cleanup after SOLVED explosion
     if (this.bossSolvedDelay > 0) {
       this.bossSolvedDelay -= dt;
-      if (this.bossSolvedDelay <= 0 && this.mode !== 'endless') {
-        sound.playSubmit();
-        this.score += Math.max(0, Math.round((STORY_DURATION - this.elapsed) * 40)) + 1000;
-        this.finishRun(true, 'submitted');
-        return;
+      if (this.bossSolvedDelay <= 0) {
+        if (this.mode === 'endless') {
+          this.bossActive = false;
+          this.renderer.bossRenderer.clear();
+        } else {
+          sound.playSubmit();
+          this.score += Math.max(0, Math.round((STORY_DURATION - this.elapsed) * 40)) + 1000;
+          this.finishRun(true, 'submitted');
+          return;
+        }
       }
     }
 
@@ -1161,7 +1168,8 @@ export class GameEngine {
     this.bossSpawned = true;
     this.bossActive = true;
     this.bossDefeated = false;
-    this.bossMaxHp = this.mode === 'demo' ? 600 : 900 + (this.endlessWave - 1) * 450;
+    this.bossIntroInvuln = 1.05;
+    this.bossMaxHp = this.mode === 'demo' ? 2100 : 950 + (this.endlessWave - 1) * 550;
     this.bossHp = this.bossMaxHp;
     this.bossX = this.playerX;
     this.bossY = this.playerY - 250;
@@ -1188,6 +1196,7 @@ export class GameEngine {
   private updateFinalBoss(dt: number): void {
     if (!this.bossActive) return;
 
+    this.bossIntroInvuln = Math.max(0, this.bossIntroInvuln - dt);
     const hpRatio = Math.max(0, this.bossHp / this.bossMaxHp);
     const weakPointPulse = Math.floor(this.elapsed * 2) % 4 === 0;
     this.renderer.bossRenderer.update(dt, this.elapsed, hpRatio, weakPointPulse);
@@ -1337,7 +1346,7 @@ export class GameEngine {
   }
 
   private damageFinalBoss(amount: number): void {
-    if (!this.bossActive || this.bossDefeated) return;
+    if (!this.bossActive || this.bossDefeated || this.bossIntroInvuln > 0) return;
     this.bossHp = Math.max(0, this.bossHp - amount);
     const ratio = this.bossHp / this.bossMaxHp;
     const knocked = this.renderer.bossRenderer.onHit(ratio, 1.1);
@@ -1371,14 +1380,14 @@ export class GameEngine {
       }
 
       if (this.mode === 'endless') {
-        this.bossSolvedDelay = 1.4;
-        window.setTimeout(() => {
-          if (this.running) this.bossActive = false;
-        }, 1600);
+        this.bossSolvedDelay = 1.6;
+        this.bulletPool.clearAll();
+        this.slowZonePool.clearAll();
       } else {
         this.bossSolvedDelay = 2.4;
         this.bulletPool.clearAll();
         this.enemyPool.clearAll();
+        this.slowZonePool.clearAll();
         this.playerInvuln = 10;
       }
     }
@@ -1469,6 +1478,7 @@ export class GameEngine {
     const magnetRadius = 115 + (this.upgrades.chai >= 4 ? 75 : this.upgrades.chai * 12);
 
     this.gemPool.forEachActive((g) => {
+      if (this.paused) return;
       g.pulse += dt * 5;
       const dx = this.playerX - g.x;
       const dy = this.playerY - g.y;
