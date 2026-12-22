@@ -3,7 +3,7 @@
 A midnight-hackathon top-down survival action game where **your real problem becomes the final boss** you have to defeat before **5:59**.
 
 - **Live Game:** _Pending Vercel deployment_
-- **Source Code:** _Pending GitHub repository URL_
+- **Source Code:** https://github.com/aliya174/five-fifty-nine
 
 ![5:59 Thumbnail](docs/thumbnail-1200x800.png)
 
